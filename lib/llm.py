@@ -2,17 +2,16 @@ import httpx
 import os
 import json
 
-API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+_API = os.environ.get("OPENROUTER_API_KEY", "")
 BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
-async def call_llm(model: str, system: str, user: str) -> str:
-    """Call an LLM via OpenRouter and return the text response."""
+async def call_llm(model, system, user):
     async with httpx.AsyncClient(timeout=120) as client:
         resp = await client.post(
             BASE_URL,
             headers={
-                "Authorization": f"Bearer {API_KEY}",
+                "Authorization": f"Bearer {_API}",
                 "Content-Type": "application/json",
                 "HTTP-Referer": "https://leadgen-os.vercel.app",
                 "X-Title": "LeadGen OS Agent"
@@ -31,26 +30,22 @@ async def call_llm(model: str, system: str, user: str) -> str:
         return data["choices"][0]["message"]["content"]
 
 
-def parse_json_response(text: str) -> dict:
-    """Extract and parse JSON from an LLM response that may contain markdown fences."""
+def parse_json_response(text):
     import re
-    # Try direct parse first
     try:
         return json.loads(text)
-    except json.JSONDecodeError:
+    except:
         pass
-    # Try extracting from markdown code block
     match = re.search(r"```(?:json)?\s*\n?(.*?)\n?```", text, re.DOTALL)
     if match:
         try:
             return json.loads(match.group(1))
-        except json.JSONDecodeError:
+        except:
             pass
-    # Try finding any JSON object
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if match:
         try:
             return json.loads(match.group())
-        except json.JSONDecodeError:
+        except:
             pass
-    raise ValueError(f"Could not parse JSON from LLM response: {text[:300]}")
+    raise ValueError(f"Could not parse JSON: {text[:300]}")
